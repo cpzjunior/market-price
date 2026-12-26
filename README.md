@@ -15,7 +15,7 @@ Available in English (default), Spanish and Portuguese.
 ## Use
 
 - **Market** shows your list: currencies, crypto, B3 stocks, funds and indexes, and US stocks.
-- **Calculator** converts currencies and crypto, always showing where the rate comes from. For stocks, type the price you see on the list.
+- **Calculator** converts currencies and crypto, always showing where the rate comes from. For stocks, type the price you see on the list. Choose buy or sell and, if there is one, type the brokerage fee in %: it is added to a purchase and subtracted from a sale.
 - **Edit** changes the list, the language and the theme. Type a code or a name, such as `petr4` or `apple`, and pick a suggestion. A code that is not suggested also works.
 
 You can also paste the code of a TradingView widget, or the link of another list, to import its symbols.

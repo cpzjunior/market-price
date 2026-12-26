@@ -67,6 +67,8 @@
   .calc label > :not(span) { margin-top: 4px; color: var(--text); font-size: 16px; }
   .calc .full { grid-column: 1 / -1; }
   .calc .big { font: 600 30px/1.2 var(--num); }
+  .side button { flex: 1; color: var(--mute); }
+  .side button[aria-pressed="true"] { color: var(--text); border-color: var(--strong); font-weight: 600; }
   #swap { padding: 0; min-height: 44px; }
   .stepper { margin-top: 4px; }
   .stepper input { min-width: 0; text-align: center; }
@@ -127,6 +129,10 @@
 
   <section id="calc" hidden>
     <div class="calc">
+      <div class="full row side">
+        <button id="buy" class="plain" aria-pressed="true" data-t="buy"></button>
+        <button id="sell" class="plain" aria-pressed="false" data-t="sell"></button>
+      </div>
       <div class="full">
         <label for="amount" data-t="amount"></label>
         <div class="row stepper">
@@ -141,8 +147,11 @@
       <label class="full"><span id="rate-label"></span>
         <input id="rate" class="field" inputmode="decimal" autocomplete="off">
       </label>
+      <label class="full"><span data-t="fee"></span>
+        <input id="fee" class="field" inputmode="decimal" autocomplete="off" value="0">
+      </label>
     </div>
-    <output id="total" for="amount rate"></output>
+    <output id="total" for="amount rate fee"></output>
     <div id="sum"></div>
     <p id="source" class="note" role="status"></p>
     <button id="reset" class="plain" hidden data-t="useAutomatic"></button>
@@ -180,6 +189,9 @@ const TEXTS = {
     from: "From",
     to: "To",
     swap: "Swap",
+    buy: "Buy",
+    sell: "Sell",
+    fee: "Brokerage fee (%)",
     useAutomatic: "Use automatic rate",
     up: "Move up {0}",
     down: "Move down {0}",
@@ -234,6 +246,9 @@ const TEXTS = {
     from: "De",
     to: "A",
     swap: "Invertir",
+    buy: "Compra",
+    sell: "Venta",
+    fee: "Comisión de corretaje (%)",
     useAutomatic: "Usar cotización automática",
     up: "Subir {0}",
     down: "Bajar {0}",
@@ -288,6 +303,9 @@ const TEXTS = {
     from: "De",
     to: "Para",
     swap: "Inverter",
+    buy: "Compra",
+    sell: "Venda",
+    fee: "Taxa de corretagem (%)",
     useAutomatic: "Usar cotação automática",
     up: "Subir {0}",
     down: "Descer {0}",
@@ -630,7 +648,7 @@ $('theme').onchange = () => { state.theme = $('theme').value; changed(); };
 
 function setLanguage(code) {
   // Numbers already on the screen are rewritten in the new format.
-  const amount = parseNumber($('amount').value), rate = parseNumber($('rate').value);
+  const amount = parseNumber($('amount').value), rate = parseNumber($('rate').value), fee = parseNumber($('fee').value);
   lang = state.lang = TEXTS[code] ? code : 'en';
   document.documentElement.lang = locale();
   try { currencyNames = new Intl.DisplayNames(locale(), { type: 'currency' }); } catch { currencyNames = null; }
@@ -643,6 +661,7 @@ function setLanguage(code) {
   say('');
   renderSuggestions();
   $('amount').value = format(amount >= 0 ? amount : 1, 8);
+  if (fee >= 0) $('fee').value = format(fee, 8, 0);
   return rate;
 }
 $('language').onchange = () => {
@@ -678,6 +697,7 @@ $('tab-calc').onclick = () => showTab('calc');
 
 let current = null;   // automatic quote on the screen, or null
 let manual = false;   // the user typed the rate
+let selling = false;  // the fee is subtracted instead of added
 
 const isMoney = code => FIAT.includes(code) || Boolean(CRYPTO[code]);
 
@@ -706,9 +726,12 @@ function compute() {
   const rate = parseNumber($('rate').value);
   // The field shows a rounded rate; the calculation uses the full one.
   const exact = !manual && current ? current.rate : rate;
-  const ok = amount >= 0 && exact > 0;
-  $('total').textContent = ok ? `${formatTotal(amount * exact)} ${$('to').value}` : '–';
-  $('sum').textContent = ok ? `${format(amount, 8, 0)} × ${formatRate(exact)}` : '';
+  // An empty fee is zero. The fee raises the cost of a purchase and lowers the proceeds of a sale.
+  const fee = $('fee').value.trim() ? parseNumber($('fee').value) : 0;
+  const ok = amount >= 0 && exact > 0 && fee >= 0 && fee <= 100;
+  const value = amount * exact, cost = value * fee / 100;
+  $('total').textContent = ok ? `${formatTotal(selling ? value - cost : value + cost)} ${$('to').value}` : '–';
+  $('sum').textContent = ok ? `${format(amount, 8, 0)} × ${formatRate(exact)}` + (fee ? ` ${selling ? '−' : '+'} ${formatTotal(cost)} (${format(fee, 8, 0)}%)` : '') : '';
 }
 
 function age(time) {
@@ -769,6 +792,16 @@ async function loadRate(keepManual = false) {
 }
 
 $('amount').oninput = compute;
+$('fee').oninput = compute;
+$('fee').onfocus = () => $('fee').select();
+function setSide(sell) {
+  selling = sell;
+  $('buy').setAttribute('aria-pressed', !sell);
+  $('sell').setAttribute('aria-pressed', sell);
+  compute();
+}
+$('buy').onclick = () => setSide(false);
+$('sell').onclick = () => setSide(true);
 function step(by) {
   const amount = parseNumber($('amount').value);
   $('amount').value = format(Math.max(0, (amount >= 0 ? amount : 0) + by), 8);

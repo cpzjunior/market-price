@@ -15,7 +15,7 @@ Disponível em inglês (padrão), espanhol e português. O idioma é escolhido e
 ## Uso
 
 - **Mercado** mostra a sua lista: moedas, cripto, ações, fundos e índices da B3 e ações dos EUA.
-- **Calculadora** converte moedas e cripto, sempre mostrando de onde vem a cotação. Para ações, digite o preço que aparece na lista.
+- **Calculadora** converte moedas e cripto, sempre mostrando de onde vem a cotação. Para ações, digite o preço que aparece na lista. Escolha compra ou venda e, se houver, digite a taxa de corretagem em %: ela é somada na compra e descontada na venda.
 - **Editar** muda a lista, o idioma e o tema. Digite um código ou nome, como `petr4` ou `apple`, e escolha uma sugestão. Um código que não é sugerido também funciona.
 
 Também dá para colar o código de um widget do TradingView, ou o link de outra lista, para importar os símbolos.
