@@ -7,6 +7,8 @@ Lista de cotações compacta e calculadora de moedas em uma única página. Sem 
 
 **Abra: <https://cpzjunior.github.io/market-price/>**
 
+Disponível em português, inglês e espanhol.
+
 > [!NOTE]
 > Somente para uso pessoal. Os preços podem estar atrasados ou errados. Veja o [Aviso legal](#aviso-legal).
 
@@ -14,7 +16,7 @@ Lista de cotações compacta e calculadora de moedas em uma única página. Sem 
 
 - **Mercado** mostra a sua lista: moedas, cripto, ações, fundos e índices da B3 e ações dos EUA.
 - **Calculadora** converte moedas e cripto, sempre mostrando de onde vem a cotação. Para ações, digite o preço que aparece na lista.
-- **Editar** muda a lista. Digite um código ou nome, como `petr4` ou `apple`, e escolha uma sugestão. Um código que não é sugerido também funciona.
+- **Editar** muda a lista, o idioma e o tema. Digite um código ou nome, como `petr4` ou `apple`, e escolha uma sugestão. Um código que não é sugerido também funciona.
 
 Também dá para colar o código de um widget do TradingView, ou o link de outra lista, para importar os símbolos.
 
@@ -32,12 +34,23 @@ https://cpzjunior.github.io/market-price/?s=btcusd,usdbrl,ibov,bpac11
 | B3 | o código | `petr4`, `bova11`, `ibov` |
 | Outros | `BOLSA:CÓDIGO`, como no TradingView | `NYSE:IBM` |
 
-Acrescente `&t=light` para o tema claro. O navegador também lembra a lista.
+Acrescente `&t=light` para o tema claro. O navegador também lembra a lista, o tema e o idioma. Um link compartilhado leva a lista e o tema, mas não o idioma: cada pessoa vê a página no seu.
 
-### Como app
+### Como app ou janela flutuante
 
-- **Windows:** no Edge ou no Chrome, abra a página e use a opção de instalar do navegador.
-- **Android:** no Chrome, abra o menu e escolha adicionar a página à tela inicial.
+Os widgets da tela inicial e da área de trabalho não exibem páginas web, então a página não vira um widget de verdade. A opção mais próxima em cada sistema:
+
+| Sistema | Como instalar | Manter acima das outras janelas |
+|---|---|---|
+| Windows 10 e 11 | No Edge ou no Chrome, instale a página como app | [PowerToys](https://learn.microsoft.com/pt-br/windows/powertoys/always-on-top), com `Win + Ctrl + T` |
+| Linux | No Chrome ou no Chromium, instale a página como app | Na maioria dos ambientes, clique com o botão direito na barra de título e escolha manter a janela no topo |
+| macOS 14 ou mais recente | No Safari, **Arquivo > Adicionar ao Dock**; ou instale pelo Chrome | O sistema não oferece |
+| Android | No Chrome, abra o menu e adicione a página à tela inicial | Não se aplica |
+| iPhone e iPad | No Safari, **Compartilhar > Adicionar à Tela de Início** | Não se aplica |
+
+No Chrome para computador, a opção fica em **Mais > Transmitir, salvar e compartilhar > Instalar página como app**.
+
+O app instalado pode começar com a lista padrão. Nesse caso, abra **Editar > Importar do TradingView** e cole o link da sua lista.
 
 ## Fontes de dados
 
@@ -51,11 +64,17 @@ As duas abas usam fontes diferentes, então os valores podem variar um pouco. A 
 
 ## Privacidade
 
-Este projeto não tem servidor, estatísticas de acesso nem cookies. A lista fica no endereço e no seu navegador. As fontes acima recebem as consultas que o seu navegador faz a elas, e a página é hospedada pelo GitHub.
+Este projeto não tem servidor, estatísticas de acesso nem cookies. A lista e as suas opções ficam no endereço e no seu navegador. As fontes acima recebem as consultas que o seu navegador faz a elas, e a página é hospedada pelo GitHub.
 
 ## Desenvolvimento
 
 Tudo está no [`index.html`](index.html), sem dependências nem etapa de build. Para testar, abra o arquivo no navegador.
+
+Para adicionar um idioma, copie um dos blocos de `TEXTS`, traduza e inclua o idioma no menu, em `locale()` e no endereço do TradingView.
+
+## Contribuindo
+
+Contribuições são bem-vindas! Para reportar bugs, sugerir funcionalidades ou esclarecer dúvidas, abra uma issue. Consulte o [CONTRIBUTING.pt-BR.md](CONTRIBUTING.pt-BR.md) para mais detalhes.
 
 ## Aviso legal
 

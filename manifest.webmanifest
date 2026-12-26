@@ -1,8 +1,8 @@
 {
-  "name": "Cotações",
-  "short_name": "Cotações",
-  "description": "Lista de cotações compacta e calculadora de moedas.",
-  "lang": "pt-BR",
+  "name": "Market Price",
+  "short_name": "Market Price",
+  "description": "Compact market watchlist and currency calculator.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
