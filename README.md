@@ -7,7 +7,7 @@ A compact market watchlist and currency calculator in a single web page. No acco
 
 **Open it: <https://cpzjunior.github.io/market-price/>**
 
-Available in English, Spanish and Portuguese.
+Available in English (default), Spanish and Portuguese.
 
 > [!NOTE]
 > For personal use only. Prices may be delayed or wrong. See the [Disclaimer](#disclaimer).
@@ -34,7 +34,7 @@ https://cpzjunior.github.io/market-price/?s=btcusd,usdbrl,ibov,bpac11
 | B3 | the code | `petr4`, `bova11`, `ibov` |
 | Anything else | `EXCHANGE:CODE`, as on TradingView | `NYSE:IBM` |
 
-Add `&t=light` for the light theme. The browser also remembers your list, theme and language. A shared link carries the list and the theme, not the language: each person sees the page in their own.
+Add `&t=light` for the light theme. The browser also remembers your list, theme and language. A shared link carries the list and the theme, not the language.
 
 ### As an app or a floating window
 

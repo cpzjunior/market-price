@@ -22,7 +22,7 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 460px; margin: 0 auto; padding: 10px 14px 24px; }
+  main { max-width: 400px; margin: 0 auto; padding: 10px 14px 24px; }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
@@ -56,9 +56,11 @@
   textarea { min-height: 96px; resize: vertical; margin-bottom: 8px; }
 
   footer { border-top: 1px solid var(--line); padding-top: 10px; }
-  footer.note { margin-top: 28px; }
+  footer.note { margin-top: 14px; }
 
-  #market .tradingview-widget-copyright { font-size: 13px; margin-top: 6px; }
+  /* The credit shares the line with the logo of the widget. TradingView's own style uses !important. */
+  #market .tradingview-widget-copyright { position: relative; z-index: 1; width: fit-content; margin-top: -30px; line-height: 24px !important; text-align: left !important; }
+  #widget:not(:empty) { margin-bottom: -28px; }
 
   .calc { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 10px 8px; align-items: end; }
   .calc label { display: block; font-size: 14px; color: var(--mute); }
@@ -146,7 +148,7 @@
     <button id="reset" class="plain" hidden data-t="useAutomatic"></button>
   </section>
 
-  <footer class="note"><span data-t="openSource"></span> <a href="https://github.com/cpzjunior/market-price" target="_blank" rel="noopener" data-t="sourceCode"></a></footer>
+  <footer class="note"><span data-t="openSource"></span> · <a href="https://github.com/cpzjunior/market-price" target="_blank" rel="noopener" data-t="sourceCode"></a></footer>
 </main>
 
 <script>
@@ -205,7 +207,7 @@ const TEXTS = {
     quotedAt: "{0}, rate from {1}",
     checkedAt: "{0}, checked at {1}",
     rateError: "The rate of {0} in {1} is not available. Type it or try again.",
-    openSource: "Free and open-source project.",
+    openSource: "Code licensed under MIT",
     sourceCode: "Source code",
     typed: "Rate typed by you."
   },
@@ -259,7 +261,7 @@ const TEXTS = {
     quotedAt: "{0}, cotización del {1}",
     checkedAt: "{0}, consultada a las {1}",
     rateError: "La cotización de {0} en {1} no está disponible. Escríbala o intente de nuevo.",
-    openSource: "Proyecto gratuito y de código abierto.",
+    openSource: "Código con licencia MIT",
     sourceCode: "Código fuente",
     typed: "Cotización escrita por usted."
   },
@@ -313,7 +315,7 @@ const TEXTS = {
     quotedAt: "{0}, cotação de {1}",
     checkedAt: "{0}, consultada às {1}",
     rateError: "A cotação de {0} em {1} não está disponível. Digite o valor ou tente de novo.",
-    openSource: "Projeto gratuito e de código aberto.",
+    openSource: "Código sob licença MIT",
     sourceCode: "Código-fonte",
     typed: "Cotação digitada por você."
   }
@@ -387,7 +389,7 @@ function describe(symbol) {
   if (COMPANIES[symbol]) return COMPANIES[symbol];
   if (INDEXES[name]) return INDEXES[name];
   const base = [...FIAT, ...Object.keys(CRYPTO)].find(c => name.startsWith(c) && FIAT.includes(name.slice(c.length)));
-  return base ? `${moneyName(base)} / ${moneyName(name.slice(base.length))}` : name;
+  return base ? `${moneyName(base)} / ${name.slice(base.length)}` : name;
 }
 
 const unique = list => [...new Set(list)].slice(0, MAX_ITEMS);
@@ -545,10 +547,10 @@ function renderWidget() {
   script.async = true;
   script.textContent = JSON.stringify({
     colorTheme: state.theme, locale: lang === 'pt' ? 'br' : lang, showChart: false, isTransparent: true, showSymbolLogo: true,
-    width: '100%', height: state.symbols.length * 60 + 85,
+    width: '100%', height: state.symbols.length * 60 + 95,
     tabs: [{ title: t('market'), symbols: state.symbols.map(s => describe(s) === shortName(s) ? { s } : { s, d: describe(s) }) }]
   });
-  script.onerror = () => { $('market-msg').textContent = t('widgetError'); };
+  script.onerror = () => { $('widget').replaceChildren(); $('market-msg').textContent = t('widgetError'); };
   box.append(inner, credit, script);
   $('widget').append(box);
 }
@@ -808,7 +810,7 @@ setInterval(() => {
 /* Start: the link wins over the list saved in this browser */
 const saved = store.read();
 setState(saved.symbols, saved.theme);
-setLanguage(TEXTS[saved.lang] ? saved.lang : (navigator.languages || []).map(l => l.slice(0, 2)).find(l => TEXTS[l]));
+setLanguage(saved.lang);
 const linked = parseLink(location.search);
 setState(linked.symbols.length ? linked.symbols : null, linked.theme);
 render();

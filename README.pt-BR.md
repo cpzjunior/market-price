@@ -7,7 +7,7 @@ Lista de cotações compacta e calculadora de moedas em uma única página. Sem 
 
 **Abra: <https://cpzjunior.github.io/market-price/>**
 
-Disponível em português, inglês e espanhol.
+Disponível em inglês (padrão), espanhol e português. O idioma é escolhido em **Edit**.
 
 > [!NOTE]
 > Somente para uso pessoal. Os preços podem estar atrasados ou errados. Veja o [Aviso legal](#aviso-legal).
@@ -34,7 +34,7 @@ https://cpzjunior.github.io/market-price/?s=btcusd,usdbrl,ibov,bpac11
 | B3 | o código | `petr4`, `bova11`, `ibov` |
 | Outros | `BOLSA:CÓDIGO`, como no TradingView | `NYSE:IBM` |
 
-Acrescente `&t=light` para o tema claro. O navegador também lembra a lista, o tema e o idioma. Um link compartilhado leva a lista e o tema, mas não o idioma: cada pessoa vê a página no seu.
+Acrescente `&t=light` para o tema claro. O navegador também lembra a lista, o tema e o idioma. Um link compartilhado leva a lista e o tema, mas não o idioma.
 
 ### Como app ou janela flutuante
 
