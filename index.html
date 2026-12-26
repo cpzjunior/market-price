@@ -147,9 +147,14 @@
       <label class="full"><span id="rate-label"></span>
         <input id="rate" class="field" inputmode="decimal" autocomplete="off">
       </label>
-      <label class="full"><span data-t="fee"></span>
-        <input id="fee" class="field" inputmode="decimal" autocomplete="off" value="0">
-      </label>
+      <div class="full">
+        <label for="fee" data-t="fee"></label>
+        <div class="row stepper">
+          <button id="fee-less" class="plain" data-label="feeLess">−</button>
+          <input id="fee" class="field" inputmode="decimal" autocomplete="off" value="0">
+          <button id="fee-more" class="plain" data-label="feeMore">+</button>
+        </div>
+      </div>
     </div>
     <output id="total" for="amount rate fee"></output>
     <div id="sum"></div>
@@ -192,6 +197,8 @@ const TEXTS = {
     buy: "Buy",
     sell: "Sell",
     fee: "Brokerage fee (%)",
+    feeLess: "Decrease the fee by 0.1",
+    feeMore: "Increase the fee by 0.1",
     useAutomatic: "Use automatic rate",
     up: "Move up {0}",
     down: "Move down {0}",
@@ -249,6 +256,8 @@ const TEXTS = {
     buy: "Compra",
     sell: "Venta",
     fee: "Comisión de corretaje (%)",
+    feeLess: "Disminuir la comisión en 0,1",
+    feeMore: "Aumentar la comisión en 0,1",
     useAutomatic: "Usar cotización automática",
     up: "Subir {0}",
     down: "Bajar {0}",
@@ -306,6 +315,8 @@ const TEXTS = {
     buy: "Compra",
     sell: "Venda",
     fee: "Taxa de corretagem (%)",
+    feeLess: "Diminuir a taxa em 0,1",
+    feeMore: "Aumentar a taxa em 0,1",
     useAutomatic: "Usar cotação automática",
     up: "Subir {0}",
     down: "Descer {0}",
@@ -794,6 +805,13 @@ async function loadRate(keepManual = false) {
 $('amount').oninput = compute;
 $('fee').oninput = compute;
 $('fee').onfocus = () => $('fee').select();
+function stepFee(by) {
+  const fee = parseNumber($('fee').value);
+  $('fee').value = format(Math.min(100, Math.max(0, (fee >= 0 ? fee : 0) + by)), 8, 0);
+  compute();
+}
+$('fee-less').onclick = () => stepFee(-0.1);
+$('fee-more').onclick = () => stepFee(0.1);
 function setSide(sell) {
   selling = sell;
   $('buy').setAttribute('aria-pressed', !sell);
