@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotações</title>
+<meta name="description" content="Lista de cotações compacta e calculadora de moedas. Sem conta e sem chave.">
+<meta name="theme-color" content="#14202b">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #14202b; --field: #1e2f3d; --line: #34495a; --text: #e9f0f4; --mute: #9db1bf;
+    --strong: #8fd3e8; --warn: #f3bd5a; --bad: #ff9d8f;
+    --num: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f2f6f8; --field: #ffffff; --line: #c3d0d9; --text: #15232e; --mute: #526674;
+    --strong: #0b6480; --warn: #8a5a00; --bad: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 460px; margin: 0 auto; padding: 10px 14px 24px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+
+  header { display: flex; gap: 20px; align-items: baseline; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  header button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 0; margin-bottom: -1px; color: var(--mute); }
+  header button[aria-pressed="true"] { color: var(--text); border-color: var(--strong); font-weight: 600; }
+  header #edit { margin-left: auto; }
+
+  .field { width: 100%; min-height: 44px; padding: 8px 11px; background: var(--field); border: 1px solid var(--line); border-radius: 5px; }
+  .action { min-height: 44px; padding: 8px 14px; background: var(--strong); color: var(--bg); border: 0; border-radius: 5px; font-weight: 600; }
+  .plain { min-height: 40px; padding: 6px 12px; background: none; border: 1px solid var(--line); border-radius: 5px; }
+  .note { margin: 6px 0 0; font-size: 14px; color: var(--mute); }
+  .note.warn { color: var(--warn); }
+  .note.bad { color: var(--bad); }
+  a { color: var(--strong); }
+
+  #editor { padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  #editor label { display: block; margin-bottom: 5px; }
+  .row { display: flex; gap: 8px; }
+  .wrap { flex-wrap: wrap; margin-top: 8px; }
+  #items { list-style: none; margin: 14px 0; padding: 0; }
+  #items li { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--line); }
+  #items span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #items small { color: var(--mute); margin-left: 6px; }
+  #items button { width: 40px; height: 40px; background: none; border: 0; color: var(--mute); }
+  #items button:disabled { opacity: .3; cursor: default; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; padding: 6px 0; color: var(--mute); }
+  textarea { min-height: 96px; resize: vertical; margin-bottom: 8px; }
+
+  #market .tradingview-widget-copyright { font-size: 13px; margin-top: 6px; }
+
+  .calc { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 10px 8px; align-items: end; }
+  .calc label { display: block; font-size: 14px; color: var(--mute); }
+  .calc label > :not(span) { margin-top: 4px; color: var(--text); font-size: 16px; }
+  .calc .full { grid-column: 1 / -1; }
+  .calc .big { font: 600 30px/1.2 var(--num); }
+  #swap { padding: 0; min-height: 44px; }
+  .stepper { margin-top: 4px; }
+  .stepper input { min-width: 0; text-align: center; }
+  .stepper button { flex: 0 0 56px; font-size: 26px; line-height: 1; touch-action: manipulation; }
+  #total { display: block; margin: 20px 0 2px; font: 600 clamp(34px, 12vw, 54px)/1.1 var(--num); overflow-wrap: anywhere; }
+  #sum { font-family: var(--num); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button id="tab-market" aria-pressed="true">Mercado</button>
+    <button id="tab-calc" aria-pressed="false">Calculadora</button>
+    <button id="edit" aria-expanded="false">Editar</button>
+  </header>
+
+  <section id="editor" hidden>
+    <form id="add">
+      <label for="code">Adicionar à lista</label>
+      <div class="row">
+        <input id="code" class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="petr4, apple, dólar…" list="suggestions">
+        <datalist id="suggestions"></datalist>
+        <button class="action">Adicionar</button>
+      </div>
+    </form>
+    <p id="edit-msg" class="note" role="status"></p>
+    <div id="which" class="row wrap" hidden></div>
+    <ul id="items"></ul>
+    <div class="row wrap">
+      <button id="copy" class="plain">Copiar link da lista</button>
+      <button id="theme" class="plain"></button>
+    </div>
+    <details>
+      <summary>Importar do TradingView</summary>
+      <label for="paste">Cole o código do widget ou o link de outra lista</label>
+      <textarea id="paste" class="field" spellcheck="false"></textarea>
+      <button id="import" class="plain">Importar</button>
+      <p class="note">A lista atual será substituída. Só os símbolos e o tema são lidos.</p>
+    </details>
+  </section>
+
+  <section id="market">
+    <div id="widget"></div>
+    <p id="market-msg" class="note" role="status"></p>
+  </section>
+
+  <section id="calc" hidden>
+    <div class="calc">
+      <div class="full">
+        <label for="amount">Quantidade</label>
+        <div class="row stepper">
+          <button id="less" class="plain" aria-label="Diminuir 1">−</button>
+          <input id="amount" class="field big" inputmode="decimal" autocomplete="off" value="1,00">
+          <button id="more" class="plain" aria-label="Aumentar 1">+</button>
+        </div>
+      </div>
+      <label>De <select id="from" class="field"></select></label>
+      <button id="swap" class="plain" aria-label="Inverter">⇄</button>
+      <label>Para <select id="to" class="field"></select></label>
+      <label class="full"><span id="rate-label">Cotação</span>
+        <input id="rate" class="field" inputmode="decimal" autocomplete="off">
+      </label>
+    </div>
+    <output id="total" for="amount rate"></output>
+    <div id="sum"></div>
+    <p id="source" class="note" role="status"></p>
+    <button id="reset" class="plain" hidden>Usar cotação automática</button>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+/* ---------- List: no screen code here, so it can be reused ---------- */
+
+const FIAT = { BRL: 'Real', USD: 'Dólar', EUR: 'Euro', GBP: 'Libra', JPY: 'Iene', ARS: 'Peso argentino', CAD: 'Dólar canadense', AUD: 'Dólar australiano', CHF: 'Franco suíço', CNY: 'Yuan', MXN: 'Peso mexicano', CLP: 'Peso chileno', UYU: 'Peso uruguaio' };
+const CRYPTO = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', DOGE: 'Dogecoin', ADA: 'Cardano', LTC: 'Litecoin', USDT: 'Tether', USDC: 'USD Coin' };
+const INDEXES = { IBOV: 'Ibovespa', IBOVESPA: 'Ibovespa', IFIX: 'IFIX', SMLL: 'Small Caps', IDIV: 'Dividendos' };
+// Suggestions and names. Any other code can still be typed.
+const COMPANIES = {
+  "BMFBOVESPA:PETR4": "Petrobras PN", "BMFBOVESPA:PETR3": "Petrobras ON", "BMFBOVESPA:VALE3": "Vale", "BMFBOVESPA:ITUB4": "Itaú Unibanco",
+  "BMFBOVESPA:BBDC4": "Bradesco", "BMFBOVESPA:BBAS3": "Banco do Brasil", "BMFBOVESPA:SANB11": "Santander Brasil", "BMFBOVESPA:BPAC11": "BTG Pactual",
+  "BMFBOVESPA:ITSA4": "Itaúsa", "BMFBOVESPA:B3SA3": "B3", "BMFBOVESPA:ABEV3": "Ambev", "BMFBOVESPA:WEGE3": "WEG", "BMFBOVESPA:SUZB3": "Suzano",
+  "BMFBOVESPA:GGBR4": "Gerdau", "BMFBOVESPA:CSNA3": "CSN", "BMFBOVESPA:USIM5": "Usiminas", "BMFBOVESPA:PRIO3": "Prio", "BMFBOVESPA:VBBR3": "Vibra",
+  "BMFBOVESPA:UGPA3": "Ultrapar", "BMFBOVESPA:RENT3": "Localiza", "BMFBOVESPA:RAIL3": "Rumo", "BMFBOVESPA:LREN3": "Lojas Renner",
+  "BMFBOVESPA:MGLU3": "Magazine Luiza", "BMFBOVESPA:ASAI3": "Assaí", "BMFBOVESPA:RADL3": "Raia Drogasil", "BMFBOVESPA:HAPV3": "Hapvida",
+  "BMFBOVESPA:RDOR3": "Rede D'Or", "BMFBOVESPA:VIVT3": "Vivo", "BMFBOVESPA:TIMS3": "TIM", "BMFBOVESPA:SBSP3": "Sabesp", "BMFBOVESPA:CMIG4": "Cemig",
+  "BMFBOVESPA:CPFE3": "CPFL", "BMFBOVESPA:EGIE3": "Engie Brasil", "BMFBOVESPA:EQTL3": "Equatorial", "BMFBOVESPA:AXIA3": "Axia (antiga Eletrobras)",
+  "BMFBOVESPA:EMBJ3": "Embraer", "BMFBOVESPA:TOTS3": "Totvs", "BMFBOVESPA:KLBN11": "Klabin", "BMFBOVESPA:BBSE3": "BB Seguridade",
+  "BMFBOVESPA:PSSA3": "Porto", "BMFBOVESPA:CYRE3": "Cyrela", "BMFBOVESPA:BOVA11": "ETF do Ibovespa", "BMFBOVESPA:IVVB11": "ETF do S&P 500",
+  "BMFBOVESPA:SMAL11": "ETF de small caps", "BMFBOVESPA:HASH11": "ETF de cripto", "BMFBOVESPA:MXRF11": "Maxi Renda",
+  "BMFBOVESPA:HGLG11": "Pátria Log", "BMFBOVESPA:KNRI11": "Kinea Renda", "BMFBOVESPA:XPML11": "XP Malls", "BMFBOVESPA:VISC11": "Vinci Shopping",
+  "BMFBOVESPA:AAPL34": "BDR da Apple", "BMFBOVESPA:NVDC34": "BDR da Nvidia", "NASDAQ:AAPL": "Apple", "NASDAQ:MSFT": "Microsoft",
+  "NASDAQ:NVDA": "Nvidia", "NASDAQ:GOOGL": "Alphabet (Google)", "NASDAQ:AMZN": "Amazon", "NASDAQ:META": "Meta", "NASDAQ:TSLA": "Tesla",
+  "NASDAQ:AVGO": "Broadcom", "NASDAQ:AMD": "AMD", "NASDAQ:INTC": "Intel", "NASDAQ:NFLX": "Netflix", "NASDAQ:COST": "Costco",
+  "NASDAQ:MELI": "Mercado Livre", "NASDAQ:QQQ": "ETF do Nasdaq 100", "NYSE:JPM": "JPMorgan", "NYSE:V": "Visa", "NYSE:MA": "Mastercard",
+  "NYSE:KO": "Coca-Cola", "NYSE:DIS": "Disney", "NYSE:MCD": "McDonald's", "NYSE:NKE": "Nike", "NYSE:JNJ": "Johnson & Johnson",
+  "NYSE:XOM": "ExxonMobil", "NYSE:BA": "Boeing", "NYSE:NU": "Nubank", "NYSE:PBR": "Petrobras (ADR)", "NYSE:VALE": "Vale (ADR)",
+  "AMEX:SPY": "ETF do S&P 500", "AMEX:VOO": "ETF do S&P 500 (Vanguard)"
+};
+const FULL_SYMBOL = /^[A-Z0-9_]{2,20}:[A-Z0-9._!&-]{1,25}$/;
+const B3_TICKER = /^([A-Z][A-Z0-9][A-Z]{2}\d{1,2}|[A-Z][A-Z0-9]{3}\d{2})$/;
+const MAX_ITEMS = 20;
+
+// "bpac11" -> "BMFBOVESPA:BPAC11". Returns null when the exchange must be chosen.
+function toSymbol(text) {
+  const s = text.trim().toUpperCase();
+  if (FULL_SYMBOL.test(s)) return s;
+  if (INDEXES[s]) return 'BMFBOVESPA:' + (s === 'IBOVESPA' ? 'IBOV' : s);
+  if (B3_TICKER.test(s)) return 'BMFBOVESPA:' + s;
+  // Known US codes need no question. VALE is left out: here it usually means VALE3.
+  const us = ['NASDAQ:', 'NYSE:', 'AMEX:'].map(e => e + s).find(k => COMPANIES[k]);
+  if (us && s !== 'VALE') return us;
+  const pair = s.replace(/[-/ ]/, '').match(/^([A-Z]{3,5})([A-Z]{3})$/);
+  if (pair && FIAT[pair[2]]) {
+    if (CRYPTO[pair[1]]) return (pair[2] === 'BRL' ? 'BINANCE:' : 'COINBASE:') + pair[1] + pair[2];
+    if (FIAT[pair[1]]) return 'FX_IDC:' + pair[1] + pair[2];
+  }
+  return null;
+}
+
+const shortName = symbol => symbol.split(':')[1];
+// The shortest text that leads back to the same symbol.
+const toCode = symbol => toSymbol(shortName(symbol)) === symbol ? shortName(symbol).toLowerCase() : symbol;
+
+function describe(symbol) {
+  const name = shortName(symbol);
+  if (COMPANIES[symbol]) return COMPANIES[symbol];
+  if (INDEXES[name]) return INDEXES[name];
+  const base = Object.keys({ ...FIAT, ...CRYPTO }).find(c => name.startsWith(c) && FIAT[name.slice(c.length)]);
+  return base ? `${FIAT[base] || CRYPTO[base]} em ${FIAT[name.slice(base.length)].toLowerCase()}` : name;
+}
+
+const unique = list => [...new Set(list)].slice(0, MAX_ITEMS);
+
+function parseLink(text) {
+  const query = text.includes('?') ? text.slice(text.indexOf('?')).split('#')[0] : '';
+  const params = new URLSearchParams(query);
+  const symbols = unique((params.get('s') || '').split(',').map(toSymbol).filter(Boolean));
+  return { symbols, theme: params.get('t') === 'light' ? 'light' : params.get('t') === 'dark' ? 'dark' : null };
+}
+
+// Reads the pasted text as plain text. It is never added to the page nor run.
+function parseImport(text) {
+  if (/^\s*\S+\?\S*\bs=/.test(text)) return parseLink(text.trim());
+  const found = [];
+  for (const m of text.matchAll(/["'](?:s|name|symbol|proName)["']\s*:\s*["']([^"']+)["']/g)) found.push(m[1]);
+  for (const m of text.matchAll(/\bsymbols?\s*=\s*["']([^"']+)["']/g)) found.push(...m[1].split(','));
+  for (const m of text.matchAll(/["']symbols["']\s*:\s*\[((?:\s*\[?\s*["'][^"']*["']\s*\]?\s*,?)+)\]/g))
+    for (const q of m[1].matchAll(/["']([^"']+)["']/g)) found.push(q[1].split('|')[0]);
+  const symbols = unique(found.map(s => s.trim().toUpperCase()).filter(s => FULL_SYMBOL.test(s)));
+  const theme = text.match(/(?:colorTheme|theme)["']?\s*[:=]\s*["'](light|dark)["']/);
+  return { symbols, theme: theme ? theme[1] : null };
+}
+
+/* ---------- Calculation ---------- */
+
+// Accepts 1.000,50 as well as 1000.50. A dot followed by three digits is a thousands separator.
+function parseNumber(text) {
+  let s = text.replace(/\s/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : NaN;
+}
+
+const format = (n, max = 2, min = 2) => n.toLocaleString('pt-BR', { minimumFractionDigits: Math.min(min, max), maximumFractionDigits: max });
+const formatRate = n => n >= 1000 ? format(n) : n.toLocaleString('pt-BR', { maximumSignificantDigits: 6, useGrouping: false });
+const formatTotal = n => n !== 0 && Math.abs(n) < 1 ? n.toLocaleString('pt-BR', { maximumSignificantDigits: 4 }) : format(n);
+
+async function getJson(url) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 12000);
+  try {
+    const r = await fetch(url, { signal: abort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+// Same pair at most once a minute.
+const rates = new Map();
+async function getRate(from, to) {
+  const key = from + '-' + to;
+  const saved = rates.get(key);
+  if (saved && Date.now() - saved.asked < 60000) return saved;
+  let quote;
+  if (CRYPTO[from] || CRYPTO[to]) {
+    const j = await getJson('https://api.coinbase.com/v2/exchange-rates?currency=' + from);
+    quote = { rate: Number(j.data.rates[to]), time: null, source: 'Coinbase' };
+  } else {
+    const q = Object.values(await getJson('https://economia.awesomeapi.com.br/json/last/' + key))[0];
+    quote = { rate: Number(q.bid), time: new Date(Number(q.timestamp) * 1000), source: 'AwesomeAPI' };
+  }
+  if (!(quote.rate > 0)) throw new Error('sem cotação');
+  quote.asked = Date.now();
+  rates.set(key, quote);
+  return quote;
+}
+
+/* ---------- Screen ---------- */
+
+const $ = id => document.getElementById(id);
+const store = {
+  read() { try { return JSON.parse(localStorage.getItem('cotacoes')) || {}; } catch { return {}; } },
+  write() { try { localStorage.setItem('cotacoes', JSON.stringify(state)); } catch { /* private window */ } }
+};
+const state = { symbols: ['btcusd', 'usdbrl', 'ibov'].map(toSymbol), theme: 'dark' };
+
+function setState(symbols, theme) {
+  if (Array.isArray(symbols)) {
+    const valid = unique(symbols.filter(s => typeof s === 'string' && FULL_SYMBOL.test(s)));
+    if (valid.length || !symbols.length) state.symbols = valid;
+  }
+  if (theme === 'light' || theme === 'dark') state.theme = theme;
+}
+
+function shareLink() {
+  const query = 's=' + state.symbols.map(toCode).join(',') + (state.theme === 'light' ? '&t=light' : '');
+  return location.href.split(/[?#]/)[0] + '?' + query;
+}
+
+function changed() {
+  store.write();
+  try { history.replaceState(null, '', shareLink()); } catch { /* local file */ }
+  render();
+}
+
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  $('theme').textContent = state.theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro';
+  renderItems();
+  renderWidget();
+  renderOptions();
+}
+
+function renderItems() {
+  $('items').replaceChildren(...state.symbols.map((symbol, i) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    const small = document.createElement('small');
+    name.textContent = shortName(symbol);
+    small.textContent = describe(symbol) === shortName(symbol) ? symbol.split(':')[0].replace('BMFBOVESPA', 'B3') : describe(symbol);
+    name.append(small);
+    const button = (text, label, disabled, action) => {
+      const b = document.createElement('button');
+      b.textContent = text; b.disabled = disabled;
+      b.setAttribute('aria-label', `${label} ${shortName(symbol)}`);
+      b.onclick = () => { action(); changed(); };
+      return b;
+    };
+    const move = to => () => state.symbols.splice(to, 0, state.symbols.splice(i, 1)[0]);
+    li.append(name,
+      button('↑', 'Subir', i === 0, move(i - 1)),
+      button('↓', 'Descer', i === state.symbols.length - 1, move(i + 1)),
+      button('✕', 'Remover', false, () => state.symbols.splice(i, 1)));
+    return li;
+  }));
+}
+
+let shown = '';
+function renderWidget() {
+  const key = JSON.stringify([state.symbols, state.theme]);
+  if (key === shown) return;
+  shown = key;
+  $('market-msg').textContent = '';
+  $('widget').replaceChildren();
+  if (!state.symbols.length) {
+    $('market-msg').textContent = 'A lista está vazia. Toque em Editar para adicionar um código.';
+    return;
+  }
+  const box = document.createElement('div');
+  box.className = 'tradingview-widget-container';
+  const inner = document.createElement('div');
+  inner.className = 'tradingview-widget-container__widget';
+  const credit = document.createElement('div');
+  credit.className = 'tradingview-widget-copyright';
+  const link = document.createElement('a');
+  link.href = 'https://br.tradingview.com/'; link.target = '_blank'; link.rel = 'noopener nofollow';
+  link.textContent = 'Cotações por TradingView';
+  credit.append(link);
+  const script = document.createElement('script');
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
+  script.async = true;
+  script.textContent = JSON.stringify({
+    colorTheme: state.theme, locale: 'br', showChart: false, isTransparent: true, showSymbolLogo: true,
+    width: '100%', height: state.symbols.length * 60 + 50,
+    tabs: [{ title: 'Lista', symbols: state.symbols.map(s => describe(s) === shortName(s) ? { s } : { s, d: describe(s) }) }]
+  });
+  script.onerror = () => { $('market-msg').textContent = 'Não foi possível carregar o TradingView. Verifique a conexão ou o bloqueador de anúncios e recarregue a página.'; };
+  box.append(inner, credit, script);
+  $('widget').append(box);
+}
+
+/* Editor */
+
+function say(text, bad = false) { $('edit-msg').textContent = text; $('edit-msg').className = 'note' + (bad ? ' bad' : ''); }
+
+function addSymbols(symbols) {
+  const news = symbols.filter(s => !state.symbols.includes(s));
+  if (!news.length) return say('Já está na lista.');
+  if (state.symbols.length + news.length > MAX_ITEMS) return say(`A lista aceita até ${MAX_ITEMS} itens.`, true);
+  state.symbols.push(...news);
+  changed();
+  say(`${news.map(shortName).join(', ')} na lista. Se a linha aparecer sem preço, confira o código.`);
+}
+
+$('add').onsubmit = event => {
+  event.preventDefault();
+  $('which').hidden = true;
+  const parts = $('code').value.split(/[,;\s]+/).filter(Boolean);
+  if (!parts.length) return say('Digite um código, como bpac11 ou usdbrl.', true);
+  const unknown = parts.filter(p => !toSymbol(p));
+  const known = unique(parts.map(toSymbol).filter(Boolean));
+  if (known.length) addSymbols(known); else say('');
+  $('code').value = unknown.join(' ');
+  if (!unknown.length) return;
+
+  const code = unknown[0].toUpperCase();
+  if (!/^[A-Z.]{1,6}$/.test(code)) return say(`Não reconheci “${unknown[0]}”. Use o código completo do TradingView, como NASDAQ:AAPL.`, true);
+  say(`Em qual bolsa está ${code}?`);
+  $('which').replaceChildren(...['NASDAQ', 'NYSE', 'AMEX'].map(exchange => {
+    const b = document.createElement('button');
+    b.className = 'plain'; b.textContent = exchange;
+    b.onclick = () => { $('which').hidden = true; $('code').value = unknown.slice(1).join(' '); addSymbols([exchange + ':' + code]); };
+    return b;
+  }));
+  $('which').hidden = false;
+};
+
+// Native suggestions of the browser, matched by code and by name.
+const suggestions = new Map([
+  ...Object.keys(INDEXES).filter(k => k !== 'IBOVESPA').map(k => [k, INDEXES[k]]),
+  ...Object.keys(FIAT).filter(k => k !== 'BRL').map(k => [k + 'BRL', describe('FX_IDC:' + k + 'BRL')]),
+  ...Object.keys(CRYPTO).filter(k => !k.startsWith('USD')).map(k => [k + 'USD', describe('COINBASE:' + k + 'USD')]),
+  ...Object.keys(COMPANIES).map(k => [k.replace('BMFBOVESPA:', ''), COMPANIES[k]])
+]);
+$('suggestions').append(...[...suggestions].map(([code, name]) => {
+  const o = document.createElement('option');
+  o.value = code; o.label = name;
+  return o;
+}));
+$('code').oninput = event => {
+  // Picking a suggestion adds it at once; typing does not.
+  const picked = !event.inputType || event.inputType === 'insertReplacementText';
+  if (picked && suggestions.has($('code').value)) $('add').requestSubmit();
+};
+
+$('import').onclick = () => {
+  const { symbols, theme } = parseImport($('paste').value);
+  if (!symbols.length) return say('Não encontrei símbolos nesse texto.', true);
+  setState(symbols, theme);
+  $('paste').value = '';
+  changed();
+  say(`${symbols.length} ${symbols.length === 1 ? 'item importado' : 'itens importados'}.`);
+};
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareLink()); say('Link copiado.'); }
+  catch { say('Copie este link: ' + shareLink()); }
+};
+$('theme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; changed(); };
+$('edit').onclick = () => {
+  const open = $('editor').hidden;
+  $('editor').hidden = !open;
+  $('edit').setAttribute('aria-expanded', open);
+  $('edit').textContent = open ? 'Concluir' : 'Editar';
+  if (open) $('code').focus();
+};
+
+/* Tabs */
+
+function showTab(name) {
+  $('market').hidden = name !== 'market';
+  $('calc').hidden = name !== 'calc';
+  $('tab-market').setAttribute('aria-pressed', name === 'market');
+  $('tab-calc').setAttribute('aria-pressed', name === 'calc');
+  if (name === 'calc') loadRate();
+}
+$('tab-market').onclick = () => showTab('market');
+$('tab-calc').onclick = () => showTab('calc');
+
+/* Calculator */
+
+let current = null;   // automatic quote on the screen, or null
+let manual = false;   // the user typed the rate
+
+const isMoney = code => Boolean(FIAT[code] || CRYPTO[code]);
+
+function fill(select, groups, value) {
+  select.replaceChildren(...Object.entries(groups).filter(([, options]) => options.length).map(([label, options]) => {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    group.append(...options.map(([code, text]) => new Option(text, code)));
+    return group;
+  }));
+  if ([...select.options].some(o => o.value === value)) select.value = value;
+}
+
+function renderOptions() {
+  const named = list => Object.entries(list).map(([code, name]) => [code, `${code} ${name}`]);
+  const others = state.symbols.filter(s => /^(BMFBOVESPA|NASDAQ|NYSE|AMEX):/.test(s) && !INDEXES[shortName(s)]);
+  const before = $('from').value;
+  fill($('from'), { Moedas: named(FIAT), Cripto: named(CRYPTO), 'Da sua lista': others.map(s => [s, shortName(s)]) }, before || 'USD');
+  fill($('to'), { Moedas: named(FIAT), Cripto: named(CRYPTO) }, $('to').value || 'BRL');
+  if (before && $('from').value !== before) loadRate();
+}
+
+function compute() {
+  const amount = parseNumber($('amount').value);
+  const rate = parseNumber($('rate').value);
+  // The field shows a rounded rate; the calculation uses the full one.
+  const exact = !manual && current ? current.rate : rate;
+  const ok = amount >= 0 && exact > 0;
+  $('total').textContent = ok ? `${formatTotal(amount * exact)} ${$('to').value}` : '–';
+  $('sum').textContent = ok ? `${format(amount, 8, 0)} × ${formatRate(exact)}` : '';
+}
+
+function age(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes < 60) return { old: false, text: '' };
+  const hours = Math.floor(minutes / 60), days = Math.floor(hours / 24);
+  return { old: true, text: days ? `, há ${days} ${days > 1 ? 'dias' : 'dia'}` : `, há ${hours} ${hours > 1 ? 'horas' : 'hora'}` };
+}
+
+function source(text, kind = '') { $('source').textContent = text; $('source').className = 'note ' + kind; }
+
+let turn = 0;
+async function loadRate(keepManual = false) {
+  if (keepManual && manual) return;
+  const from = $('from').value, to = $('to').value, mine = ++turn;
+  const automatic = isMoney(from);
+  manual = false; current = null;
+  $('reset').hidden = true;
+  $('swap').disabled = !automatic;
+  $('rate-label').textContent = automatic ? `Cotação de 1 ${from} em ${to}` : `Preço de ${shortName(from)} em ${to}`;
+
+  if (!automatic) {
+    $('rate').value = '';
+    source('Digite o preço que aparece em Mercado. Para ações, não há cotação automática.');
+    return compute();
+  }
+  if (from === to) {
+    current = { rate: 1 }; $('rate').value = '1';
+    source('');
+    return compute();
+  }
+  source('Buscando a cotação…');
+  $('rate').value = '';
+  compute();
+  try {
+    const quote = await getRate(from, to);
+    if (mine !== turn) return;
+    current = quote;
+    $('rate').value = formatRate(quote.rate);
+    if (quote.time) {
+      const a = age(quote.time);
+      source(`${quote.source}, cotação de ${quote.time.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${a.text}`, a.old ? 'warn' : '');
+    } else {
+      source(`${quote.source}, consultada às ${new Date(quote.asked).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+  } catch {
+    if (mine !== turn) return;
+    source(`Não consegui a cotação de ${from} em ${to}. Digite o valor ou tente de novo.`, 'bad');
+    $('reset').hidden = false;
+  }
+  compute();
+}
+
+$('amount').oninput = compute;
+function step(by) {
+  const amount = parseNumber($('amount').value);
+  $('amount').value = format(Math.max(0, (amount >= 0 ? amount : 0) + by), 8);
+  compute();
+}
+$('less').onclick = () => step(-1);
+$('more').onclick = () => step(1);
+$('amount').onkeydown = event => {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  step(event.key === 'ArrowUp' ? 1 : -1);
+};
+$('amount').onfocus = () => $('amount').select();
+$('rate').oninput = () => {
+  turn++;   // a request still on its way must not replace what was typed
+  manual = true;
+  const automatic = isMoney($('from').value);
+  if (automatic) source('Cotação digitada por você.');
+  $('reset').hidden = !automatic;
+  compute();
+};
+$('reset').onclick = () => loadRate();
+$('from').onchange = () => {
+  // Stocks are priced in the currency of their exchange.
+  if (!isMoney($('from').value)) $('to').value = $('from').value.startsWith('BMFBOVESPA') ? 'BRL' : 'USD';
+  loadRate();
+};
+$('to').onchange = () => loadRate();
+$('swap').onclick = () => {
+  const from = $('from').value;
+  $('from').value = $('to').value;
+  $('to').value = from;
+  loadRate();
+};
+setInterval(() => {
+  if (!document.hidden && !$('calc').hidden && current && current.asked && Date.now() - current.asked >= 60000) loadRate(true);
+}, 15000);
+
+/* Start: the link wins over the list saved in this browser */
+const saved = store.read();
+setState(saved.symbols, saved.theme);
+const linked = parseLink(location.search);
+setState(linked.symbols.length ? linked.symbols : null, linked.theme);
+render();
+</script>
+</body>
+</html>
